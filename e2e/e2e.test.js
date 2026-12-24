@@ -59,6 +59,28 @@ describe('run simple js', { only: true }, () => {
         expect(result.receipts_outcomes[0].outcome.logs[0]).to.equal('world');
     }, 40000);
 
+    test('should reject javascript that does not compile and keep the stored script', async () => {
+        await contract.call(
+            contract.accountId, 'submit_script',
+            { script: `(function() { return 4321; })();` }
+        );
+
+        const submitResult = await contract.callRaw(
+            contract.accountId, 'submit_script',
+            { script: `function ( { syntax error` }
+        );
+        expect(submitResult.failed).to.equal(true);
+        expect(JSON.stringify(submitResult.Failure)).to.contain('Failed to compile JavaScript');
+
+        const runResult = await contract.callRaw(
+            contract.accountId,
+            'run_script_for_account',
+            { account_id: contract.accountId },
+            { gas: "300000000000000" }
+        );
+        expect(Buffer.from(runResult.status.SuccessValue, 'base64').toString()).to.equal('"4321"');
+    }, 40000);
+
     test('should verify signed message in javascript', async () => {
         const keyPair = contractAccountKeyPair;
         const messageToBeSigned = 'the expected message to be signed';

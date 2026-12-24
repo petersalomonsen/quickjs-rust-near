@@ -14,10 +14,11 @@ import { createServer } from "http";
 
 //process.env.NEAR_ENABLE_SANDBOX_LOG="1";
 
-// Start sandbox with version 2.8.0 which supports global contracts
+// The contracts below are fetched live from mainnet, so the sandbox has to be recent
+// enough to run them. 2.8.0 fails to deserialize the current "near" contract.
 // Configure test.near account to use the default keypair
 const sandbox = await Sandbox.start({
-  version: "2.8.0",
+  version: "2.15.3",
   config: {
     rpcPort: 14500,
     additionalGenesis: {
@@ -126,7 +127,9 @@ async function getAccessKeyNonce(accountId, publicKey) {
   const result = await viewAccessKey(sandboxRpcClient, {
     accountId,
     publicKey,
-    finality: "final",
+    // The final block may not include the previous transaction yet, which would
+    // give a nonce that is already used
+    finality: "optimistic",
   });
   return result.nonce;
 }
