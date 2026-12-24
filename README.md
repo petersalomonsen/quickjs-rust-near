@@ -7,6 +7,8 @@ Check out the youtube playlist with videos showing the project:
 
 https://www.youtube.com/watch?v=JBZEr__pid0&list=PLv5wm4YuO4IwVNrSsYxeqKrtQZYRML03Z
 
+The project [won an honorable mention](https://devpost.com/software/jsinrust-nearopenai) in the Native Track of the [REDACTED] Hackathon.
+
 Also check out the [end-to-end](#end-to-end-tests-using-near-workspaces) tests for how to use the contracts from this project.
 
 # Purpose / NEAR ecosystem impact
@@ -73,10 +75,13 @@ A simple mocking of NEAR interfaces for simulation of a smart contract directly 
 - [Minimum Web4](./examples/minimumweb4/README.md) - Implement the web4 interface in JavaScript to serve a website from the smart contract
 - "[PureJS](./examples/purejs/README.md)" - Precompile the JS bytecode into the contract, and provide direct exports to the JS functions.
 - [Web4 and a WebAssembly Music showcase](./web4/README.md) - JavaScript from WebAssembly Music running in the smart contract
-
 - [Web4 factory](./factory/README.md) - Create a new account with the Minimum Web4 contract in one transaction
 
 # Projects using this
 
 - [WebAssembly Music](https://github.com/petersalomonsen/javascriptmusic) - runs music code in smart contracts, and song scripts in the `quickjs-wasm` sandbox
 - [Ariz credits](https://github.com/arizas/arizcredits) - the Fungible Token contract at `arizcredits.near`, for paying for usage of Ariz Portfolio
+
+# Past projects
+
+- [AI proxy](./examples/aiproxy/README.md) - paid for an AI chat with fungible tokens. Retired, but the source code is still available
