@@ -58,7 +58,7 @@ uncaught throw on upgrade. No consumer in this repo or in WebAssembly Music did
 so, but this should have been a minor bump.
 
 The motivating consumer is
-[`examples/aiproxy/web/openai/sandbox.js`](../examples/aiproxy/web/openai/sandbox.js),
+[`examples/aiproxy/web/openai/sandbox.js`](https://github.com/petersalomonsen/quickjs-rust-near/blob/e88a785/examples/aiproxy/web/openai/sandbox.js),
 which interpolates untrusted script text straight into `compileToByteCode` with
 no `try`/`catch` — an unbounded, possibly invalid source. (The pull request that
 made this change cited WebAssembly Music instead, which was wrong: its song

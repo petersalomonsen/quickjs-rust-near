@@ -236,17 +236,17 @@ describe("Fungible token contract", { only: true }, () => {
 
       const account = await nearConnection.account(accountId);
       const javascript = `
-                export function start_ai_conversation() {
+                export function reserve_tokens() {
                     const amount = 2_000n;
-                    let conversation_id = env.signer_account_id()+"_"+(new Date().getTime());
-                    env.set_data(conversation_id, JSON.stringify({receiver_id: env.signer_account_id(), amount: amount.toString() }));
+                    let reservation_id = env.signer_account_id()+"_"+(new Date().getTime());
+                    env.set_data(reservation_id, JSON.stringify({receiver_id: env.signer_account_id(), amount: amount.toString() }));
                     env.ft_transfer_internal(env.signer_account_id(), 'bob.test.near', amount.toString());
-                    env.value_return(conversation_id);
+                    env.value_return(reservation_id);
                 }
 
-                export function view_ai_conversation() {
-                    const { conversation_id } = JSON.parse(env.input());
-                    env.value_return(env.get_data(conversation_id));
+                export function view_reservation() {
+                    const { reservation_id } = JSON.parse(env.input());
+                    env.value_return(env.get_data(reservation_id));
                 }
 
                 export function refund_unspent() {
@@ -285,21 +285,21 @@ describe("Fungible token contract", { only: true }, () => {
         },
       );
 
-      const conversation_id = await alice.call(accountId, "call_js_func", {
-        function_name: "start_ai_conversation",
+      const reservation_id = await alice.call(accountId, "call_js_func", {
+        function_name: "reserve_tokens",
       });
 
-      expect(conversation_id.split("_")[0]).to.equal("alice.test.near");
+      expect(reservation_id.split("_")[0]).to.equal("alice.test.near");
       expect(
         await contract.view("ft_balance_of", { account_id: "alice.test.near" }),
       ).to.equal(0n.toString());
-      const conversation_data = await contract.view("view_js_func", {
-        function_name: "view_ai_conversation",
-        conversation_id,
+      const reservation = await contract.view("view_js_func", {
+        function_name: "view_reservation",
+        reservation_id,
       });
 
-      expect(conversation_data.receiver_id).to.equal("alice.test.near");
-      expect(conversation_data.amount).to.equal(2000n.toString());
+      expect(reservation.receiver_id).to.equal("alice.test.near");
+      expect(reservation.amount).to.equal(2000n.toString());
 
       const refund_message = JSON.stringify({
         receiver_id: "alice.test.near",
