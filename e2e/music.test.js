@@ -5,6 +5,9 @@ import { readFile } from 'fs/promises';
 import musicscript from './musicscript.js';
 import { wrapJSmusicInTemplate } from '../web4/webassemblymusic/musictemplate.js';
 
+// Compiling these scripts takes about 30 Tgas, which is the default
+const SUBMIT_GAS = (10n * 10n ** 13n).toString();
+
 describe('create music in JS', () => {
     /**
      * @type {Worker}
@@ -40,7 +43,9 @@ describe('create music in JS', () => {
             'submit_script',
             {
                 script: musicscript
-            }
+            }, {
+            gas: SUBMIT_GAS
+        }
         );
         const result = await contract.call(contract.accountId,
             'run_script_for_account_no_return',
@@ -60,7 +65,9 @@ describe('create music in JS', () => {
             'submit_script',
             {
                 script: scriptToUpload
-            }
+            }, {
+            gas: SUBMIT_GAS
+        }
         );
         const result = await contract.view(
             'run_script_for_account_no_return',

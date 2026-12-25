@@ -46,7 +46,19 @@ fi
 
 echo "Building with $(emcc --version | head -1)"
 
-(cd "$QUICKJS_ROOT" && make CC=emcc AR=emar libquickjs.a)
+# Optimization level for the QuickJS library. The npm package uses QuickJS' own
+# default, -O2. ../build.rs asks for -Oz, since contracts pay for storage by size.
+QUICKJS_OPT="${QUICKJS_OPT:--O2}"
+
+# make does not rebuild when only the flags change, so remove objects that were
+# built with another level. Without a stamp they are from QuickJS' default.
+OPT_STAMP="$QUICKJS_ROOT/.opt-level"
+if [ "$(cat "$OPT_STAMP" 2>/dev/null || echo "-O2")" != "$QUICKJS_OPT" ]; then
+    rm -rf "$QUICKJS_ROOT/.obj" "$QUICKJS_ROOT/libquickjs.a"
+fi
+echo "$QUICKJS_OPT" > "$OPT_STAMP"
+
+(cd "$QUICKJS_ROOT" && make CC=emcc AR=emar CFLAGS_OPT="\$(CFLAGS) $QUICKJS_OPT" libquickjs.a)
 emcc -Oz -I"$QUICKJS_ROOT" libjseval.c -c
 emar rcs libjseval.a libjseval.o
 emcc -sERROR_ON_UNDEFINED_SYMBOLS=0 --no-entry -I"$QUICKJS_ROOT" -s STANDALONE_WASM=1 -s EXPORTED_FUNCTIONS="['_malloc', '_free']" wasmlib.c libjseval.a "$QUICKJS_ROOT/libquickjs.a" -Oz -o jseval.wasm

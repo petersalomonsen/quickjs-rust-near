@@ -11,6 +11,11 @@ fn main() {
     let status = Command::new("bash")
         .current_dir("./quickjslib")
         .arg("build.sh") // adjust the path to your bash script
+        // Build QuickJS for size rather than speed, unless the caller chose a level
+        .env(
+            "QUICKJS_OPT",
+            env::var("QUICKJS_OPT").unwrap_or("-Oz".to_string()),
+        )
         .status()
         .expect("Failed to execute bash script");
 
