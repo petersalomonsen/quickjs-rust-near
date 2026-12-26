@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build QuickJS and libjseval.c from source, with everything that affects the result fixed:
+# Build QuickJS, libjseval.c and nearsystem.c from source, with everything that affects the result fixed:
 # used by ../build.rs with the `pinned-emscripten` feature.
 #
 # It needs only bash, curl, tar and xz, so that it works in the docker images for verifiable
@@ -95,14 +95,16 @@ for name in quickjs dtoa libregexp libunicode cutils; do
     compile -funsigned-char -fwrapv -D_GNU_SOURCE "-DCONFIG_VERSION=\"$QUICKJS_VERSION\"" \
         -c "$name.c" -o "$name.o" &
 done
-cp "$SOURCE/libjseval.c" .
+cp "$SOURCE/libjseval.c" "$SOURCE/nearsystem.c" .
 compile -c libjseval.c -o libjseval.o &
+compile -c nearsystem.c -o nearsystem.o &
 wait
 
 # wait does not tell if one of them failed, but then its file is missing
 "$ROOT/install/bin/llvm-ar" rcsD "$ROOT/lib/libquickjs.a" \
     quickjs.o dtoa.o libregexp.o libunicode.o cutils.o
 "$ROOT/install/bin/llvm-ar" rcsD "$ROOT/lib/libjseval.a" libjseval.o
+"$ROOT/install/bin/llvm-ar" rcsD "$ROOT/lib/libnearsystem.a" nearsystem.o
 rm ./*.o
 
 cd "$ROOT"

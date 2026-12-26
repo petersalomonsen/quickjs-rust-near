@@ -10,6 +10,7 @@ fn main() {
     if env::var_os("CARGO_FEATURE_PINNED_EMSCRIPTEN").is_some() {
         println!("cargo:rerun-if-changed=quickjslib/build-pinned.sh");
         println!("cargo:rerun-if-changed=quickjslib/libjseval.c");
+        println!("cargo:rerun-if-changed=quickjslib/nearsystem.c");
         let out = env::var("OUT_DIR").unwrap();
         let status = Command::new("bash")
             .arg("quickjslib/build-pinned.sh")
@@ -63,6 +64,8 @@ fn main() {
 fn link_libraries() {
     println!("cargo:rustc-link-lib=static=quickjs");
     println!("cargo:rustc-link-lib=static=jseval");
+    // Before the libraries of emscripten, which have some of the same functions
+    println!("cargo:rustc-link-lib=static=nearsystem");
 
     println!("cargo:rustc-link-lib=static=emmalloc");
     println!("cargo:rustc-link-lib=static=compiler_rt");

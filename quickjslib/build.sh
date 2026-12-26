@@ -61,4 +61,7 @@ echo "$QUICKJS_OPT" > "$OPT_STAMP"
 (cd "$QUICKJS_ROOT" && make CC=emcc AR=emar CFLAGS_OPT="\$(CFLAGS) $QUICKJS_OPT" libquickjs.a)
 emcc -Oz -I"$QUICKJS_ROOT" libjseval.c -c
 emar rcs libjseval.a libjseval.o
+# Only for contracts, not part of jseval.wasm
+emcc -Oz nearsystem.c -c
+emar rcs libnearsystem.a nearsystem.o
 emcc -sERROR_ON_UNDEFINED_SYMBOLS=0 --no-entry -I"$QUICKJS_ROOT" -s STANDALONE_WASM=1 -s EXPORTED_FUNCTIONS="['_malloc', '_free']" wasmlib.c libjseval.a "$QUICKJS_ROOT/libquickjs.a" -Oz -o jseval.wasm

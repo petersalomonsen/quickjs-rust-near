@@ -11,7 +11,8 @@ use std::collections::HashMap;
 pub mod jslib;
 pub mod web4;
 pub mod viewaccesscontrol;
-    
+
+#[cfg(target_os = "wasi")]
 mod wasimock;
 
 /// Pure functions have a storage key per account, and are not in the contract state. Adding a
