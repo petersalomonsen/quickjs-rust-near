@@ -34,7 +34,8 @@ purejswatlines.forEach((line, ndx) => {
         some_js_function_lines_indices.push(ndx);
         purejswatlines[ndx] = '';
     } else if (insideFunc) {
-        if (line.indexOf('(func') >= 0) {
+        // The next function, or whatever comes after the last one
+        if (line.startsWith('  (')) {
             insideFunc = false;
             return;
         }
