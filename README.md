@@ -33,6 +33,31 @@ See the entire build process in [build.rs](./build.rs).
 
 In the Rust part, there are contract implementations exposing functions for submitting JavaScript code. Both in the internal bytecode format of QuickJS, and pure JS source code.
 
+# Pure functions: JavaScript that decides, Rust that enforces
+
+A contract can let a script decide something without giving it any access to the contract. `compile_pure_function` and `call_pure_function` in [jslib.rs](./src/jslib.rs) run one JavaScript function with JSON as input and JSON as output:
+
+```rust
+// When the script is stored
+let bytecode = jslib::compile_pure_function(script, "policy");
+
+// When a decision is needed
+let requirements = jslib::call_pure_function(&bytecode, &proposal_json)?;
+```
+
+```js
+function policy(proposal) {
+  if (proposal.kind === "transfer" && proposal.amount_near <= 100) {
+    return { approvals: ["key", "identity"], delay_days: 0 };
+  }
+  return { approvals: ["key", "identity"], delay_days: 7 };
+}
+```
+
+The script gets none of the NEAR host functions that `run_js` provides. It cannot read or write state, see the caller or the deposit, return a value from the contract call, or create promises. It can only read its input and write to the log with `print`. Every call starts from a fresh JavaScript runtime, so one call cannot affect the next. A function that throws, is missing or returns nothing gives an `Err` with the message.
+
+This is meant for rules that should be changeable without redeploying the contract, such as a signing policy, while the Rust code keeps control of what the result is allowed to do. The function must be synchronous.
+
 # quickjs-wasm: standalone JavaScript sandbox on npm
 
 The QuickJS WebAssembly wrapper in [quickjslib](./quickjslib/) is also published on its own as [`quickjs-wasm`](https://www.npmjs.com/package/quickjs-wasm), for running untrusted JavaScript in an isolated sandbox in the browser or in Node - without any NEAR smart contract involved. The guest has no access to the host page or process: no `fetch`, no DOM, no filesystem, only the host functions you explicitly expose.
