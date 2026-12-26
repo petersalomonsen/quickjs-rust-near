@@ -50,7 +50,9 @@ download() {
         rm download.tar.xz
         exit 1
     fi
-    tar -xJf download.tar.xz "$@"
+    # -m: do not restore timestamps. That is not allowed in a folder that docker shares from a Mac,
+    # which is where `near contract verify` builds.
+    tar -xmJf download.tar.xz "$@"
     rm download.tar.xz
 }
 
