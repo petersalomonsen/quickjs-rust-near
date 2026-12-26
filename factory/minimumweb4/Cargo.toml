@@ -9,11 +9,12 @@ edition = "2021"
 crate-type = ["cdylib"]
 
 [dependencies]
-near-sdk = "5.8.1"
+near-sdk = "5.33.0"
 
 [dev-dependencies]
+near-sdk = { version = "5.33.0", features = ["non-contract-usage"] }
 near-workspaces = { version = "0.17.0" }
-cargo-near-build = { version="0.4.4"}
+cargo-near-build = { version = "0.11.5", features = ["build_internal"] }
 tokio = { version = "1.43.0", features = ["full"] }
 
 [build-dependencies]

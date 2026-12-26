@@ -1,0 +1,17 @@
+# near-sdk uses the host functions of the blockchain only when `--cfg near` is set.
+# `cargo near build` sets it, but the build scripts here call cargo directly. Without
+# it, contracts lose their panic messages, and hash in wasm instead of on the host.
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", "near"]
+
+# The unit tests, which get the host functions from ./testenv
+[target.wasm32-wasip1]
+runner = "testenv/run.sh"
+rustflags = [
+    "--cfg", "near",
+    # near-sdk remembers the caller, the deposit etc. after reading them once, since every call
+    # is a new instance on chain. This turns that off, so that a test can change them. The real
+    # feature would also add the packages of nearcore, which are not for WebAssembly.
+    "--cfg", 'feature="unit-testing"',
+    "-C", "link-args=--initial-memory=67108864",
+]

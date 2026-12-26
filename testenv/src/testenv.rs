@@ -493,8 +493,12 @@ pub extern "C" fn block_timestamp() -> i64 {
 }
 
 #[no_mangle]
-pub extern "C" fn random_seed(_register: i64) {
-
+pub extern "C" fn random_seed(register: i64) {
+    unsafe {
+        REGISTERS
+            .get_or_insert_with(HashMap::new)
+            .insert(register, vec![0; 32]);
+    }
 }
 
 #[no_mangle]
@@ -526,6 +530,78 @@ pub extern "C" fn ed25519_verify(
     }
 }
 
+#[no_mangle]
+pub extern "C" fn promise_batch_action_add_gas_key_with_full_access(
+    _promise_index: i64,
+    _public_key_len: i64,
+    _public_key_ptr: i64,
+    _num_nonces: i64,
+) {
+}
+
+#[no_mangle]
+pub extern "C" fn promise_batch_action_add_gas_key_with_function_call(
+    _promise_index: i64,
+    _public_key_len: i64,
+    _public_key_ptr: i64,
+    _num_nonces: i64,
+    _allowance_ptr: i64,
+    _receiver_id_len: i64,
+    _receiver_id_ptr: i64,
+    _method_names_len: i64,
+    _method_names_ptr: i64,
+) {
+}
+
+#[no_mangle]
+pub extern "C" fn promise_batch_action_deploy_global_contract(
+    _promise_index: i64,
+    _code_len: i64,
+    _code_ptr: i64,
+) {
+}
+
+#[no_mangle]
+pub extern "C" fn promise_batch_action_deploy_global_contract_by_account_id(
+    _promise_index: i64,
+    _code_len: i64,
+    _code_ptr: i64,
+) {
+}
+
+#[no_mangle]
+pub extern "C" fn promise_batch_action_transfer_to_gas_key(
+    _promise_index: i64,
+    _public_key_len: i64,
+    _public_key_ptr: i64,
+    _amount_ptr: i64,
+) {
+}
+
+#[no_mangle]
+pub extern "C" fn promise_batch_action_use_global_contract(
+    _promise_index: i64,
+    _code_hash_len: i64,
+    _code_hash_ptr: i64,
+) {
+}
+
+#[no_mangle]
+pub extern "C" fn promise_batch_action_use_global_contract_by_account_id(
+    _promise_index: i64,
+    _account_id_len: i64,
+    _account_id_ptr: i64,
+) {
+}
+
+#[no_mangle]
+pub extern "C" fn promise_set_refund_to(
+    _promise_index: i64,
+    _account_id_len: i64,
+    _account_id_ptr: i64,
+) {
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -535,7 +611,7 @@ mod tests {
         setup_test_env();
         unsafe {
             let ret_value = "test_value_return";
-            near_sdk::env::value_return(ret_value.as_ref());
+            near_sdk::env::value_return(ret_value.as_bytes());
             assert_eq!(
                 std::str::from_utf8(TESTENV.as_ref().unwrap().returned_value.as_ref()).unwrap(),
                 ret_value

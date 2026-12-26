@@ -20,7 +20,7 @@ test("only token owner should be able to burn", async () => {
   const token_owner_id = "theburner";
 
   nearenv.set_args({ token_id, token_owner_id });
-  nearenv.set_attached_deposit(11990000000000000000000n);
+  nearenv.set_attached_deposit(20000000000000000000000n);
   exports.nft_mint();
 
   nearenv.set_args({ token_id });

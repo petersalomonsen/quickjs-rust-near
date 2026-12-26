@@ -19,7 +19,7 @@ strip="symbols"
 strip = false
 
 [dependencies]
-near-sdk = "5.5.0"
+near-sdk = "5.33.0"
 ed25519-dalek = "2.1.1"
 sha2 = "0.10.6"
 hex = "0.4.3"

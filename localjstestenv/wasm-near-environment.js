@@ -126,6 +126,14 @@ export function promise_batch_action_add_key_with_function_call() { }
 export function promise_batch_action_delete_key() { }
 export function promise_batch_action_delete_account() { }
 export function promise_batch_action_function_call_weight() { }
+export function promise_batch_action_add_gas_key_with_full_access() { }
+export function promise_batch_action_add_gas_key_with_function_call() { }
+export function promise_batch_action_deploy_global_contract() { }
+export function promise_batch_action_deploy_global_contract_by_account_id() { }
+export function promise_batch_action_transfer_to_gas_key() { }
+export function promise_batch_action_use_global_contract() { }
+export function promise_batch_action_use_global_contract_by_account_id() { }
+export function promise_set_refund_to() { }
 export function read_register(register, ptr) {
 
     const reg_value = registers[register];
@@ -172,12 +180,12 @@ export function log_utf8(len, ptr) {
     _logs.push(msg);
 }
 export function log_utf16() { }
-export function promise_create() { }
-export function promise_then() { }
-export function promise_and() { }
-export function promise_batch_create() { }
-export function promise_batch_then() { }
-export function promise_results_count() { }
+export function promise_create() { return 0n; }
+export function promise_then() { return 0n; }
+export function promise_and() { return 0n; }
+export function promise_batch_create() { return 0n; }
+export function promise_batch_then() { return 0n; }
+export function promise_results_count() { return 0n; }
 export function promise_result() { }
 export function promise_return() { }
 

@@ -85,7 +85,7 @@ describe("NFT contract", () => {
     await account.functionCall({
       contractId: accountId,
       methodName: "nft_mint",
-      attachedDeposit: "16250000000000000000000",
+      attachedDeposit: "20000000000000000000000",
       gas: "300000000000000",
       args: {
         token_id: `fall`,
@@ -97,7 +97,7 @@ describe("NFT contract", () => {
     await account.functionCall({
       contractId: accountId,
       methodName: "nft_mint",
-      attachedDeposit: "16250000000000000000000",
+      attachedDeposit: "20000000000000000000000",
       gas: "300000000000000",
       args: {
         token_id: `spring`,

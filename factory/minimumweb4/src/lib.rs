@@ -35,6 +35,6 @@ impl Contract {
         ).then(Promise::new(new_account_id).function_call(String::from("upgrade"),
             include_bytes!("../../../examples/minimumweb4/out/minimum_web4.wasm").to_vec(),
             NearToken::from_near(0),
-            Gas::from_tgas(150)));
+            Gas::from_tgas(150))).detach();
     }
 }
