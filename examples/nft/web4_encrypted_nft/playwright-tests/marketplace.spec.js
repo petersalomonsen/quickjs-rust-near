@@ -468,7 +468,8 @@ test.describe("Encrypted NFT Marketplace", () => {
         accountId: contractId,
         methodName: methodName,
         argsBase64: Buffer.from(JSON.stringify(args)).toString("base64"),
-        finality: "final",
+        // The final block may not include the previous transaction yet
+        finality: "optimistic",
       });
       return result;
     }
@@ -517,6 +518,9 @@ test.describe("Encrypted NFT Marketplace", () => {
 
     // Create browser context with video recording enabled
     context = await browser.newContext({
+      // The page is served as a public website, and Chrome asks for permission before such a
+      // page can reach the sandbox on this computer
+      permissions: ["local-network-access"],
       viewport: { width: 1280, height: 800 },
       recordVideo: {
         dir: "test-results/",

@@ -13,4 +13,4 @@ The key gets full access to the new account, and is used for posting the JavaScr
 
 Because the contract is too big to be passed along when creating the account, the account is first created with a [tiny contract](./min_self_upgrade_contract.wat) that can only replace itself.
 
-The [test](./e2e/factory.test.js) runs the contracts that are deployed to `near` and `web4factory.near` on mainnet right now in a local sandbox. Run it with `yarn test-factory-e2e`.
+The [test](./e2e/factory.test.js) runs in a local sandbox, both with the factory that is deployed to `web4factory.near` on mainnet right now, and with the one built from this folder. The `near` contract is the one on mainnet. Run it with `yarn test-factory-e2e`.

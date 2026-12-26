@@ -159,6 +159,46 @@ jobs:
           ./build.sh
           yarn test-examples-nft-e2e
 
+  # Job to test the web page of the encrypted NFT marketplace in a browser
+  e2e-test-nft-marketplace:
+    name: NFT marketplace browser test
+    runs-on: ubuntu-latest
+    needs: install-dependencies
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 20.x
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
+      - name: Restore Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.wasmtime
+            ~/.cargo
+            node_modules
+            emsdk
+            wabt-1.0.35
+            binaryen-version_131
+            quickjs-2026-06-04
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
+
+      - name: Set up paths and Rust
+        run: |
+          echo "$HOME/.wasmtime/bin" >> $GITHUB_PATH
+          echo "$(pwd)/binaryen-version_131/bin" >> $GITHUB_PATH
+          echo "$(pwd)/wabt-1.0.35/bin" >> $GITHUB_PATH
+          rustup target add wasm32-wasip1 
+          rustup target add wasm32-unknown-unknown
+
+      - name: Run NFT marketplace browser test
+        run: |
+          yarn install
+          yarn playwright install --with-deps chromium
+          yarn test-examples-nft-marketplace
+
   # Job to run Fungible Token example end-to-end tests
   e2e-test-example-fungibletoken:
     name: Fungible Token example End to End tests
@@ -198,7 +238,7 @@ jobs:
           yarn install
           yarn test-examples-fungibletoken-e2e
 
-  # Job to test the web4 factory against the contracts deployed on mainnet
+  # Job to test the web4 factory, both the one deployed on mainnet and the one built here
   e2e-test-factory:
     name: Web4 factory End to End test and formatting
     runs-on: ubuntu-latest
@@ -223,6 +263,14 @@ jobs:
             binaryen-version_131
             quickjs-2026-06-04
           key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
+
+      - name: Set up paths and Rust
+        run: |
+          echo "$HOME/.wasmtime/bin" >> $GITHUB_PATH
+          echo "$(pwd)/binaryen-version_131/bin" >> $GITHUB_PATH
+          echo "$(pwd)/wabt-1.0.35/bin" >> $GITHUB_PATH
+          rustup target add wasm32-wasip1 
+          rustup target add wasm32-unknown-unknown
 
       - name: Check formatting
         run: |
