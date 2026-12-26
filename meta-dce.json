@@ -35,6 +35,16 @@
       "root": true
     },
     { 
+      "name": "submit_pure_function", 
+      "export": "submit_pure_function",
+      "root": true
+    },
+    { 
+      "name": "call_pure_function_for_account", 
+      "export": "call_pure_function_for_account",
+      "root": true
+    },
+    { 
       "name": "web4_get", 
       "export": "web4_get",
       "root": true

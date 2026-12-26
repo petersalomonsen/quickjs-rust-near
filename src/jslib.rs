@@ -1,6 +1,7 @@
 use crate::viewaccesscontrol::{store_signing_key_for_account, verify_message_signed_by_account};
 use near_sdk::{base64, env};
-use std::ffi::{CStr, CString};
+use std::cell::RefCell;
+use std::ffi::{c_char, CStr, CString};
 use std::slice;
 
 extern "C" {
@@ -373,9 +374,104 @@ pub fn compile_js(script: String, modulename: Option<String>) -> Vec<u8> {
     return result;
 }
 
+/// Upper 32 bits of a QuickJS value that signals a thrown exception
+/// (`JS_TAG_EXCEPTION` in quickjs.h).
+const JS_TAG_EXCEPTION: i32 = 6;
+
+thread_local! {
+    /// The input of the pure function call that is in progress.
+    static PURE_INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+fn pure_input_func(ctx: i32, _this_val: i64, _argc: i32, _argv: i32) -> i64 {
+    PURE_INPUT.with(|input| {
+        let input = input.borrow();
+        unsafe { JS_NewStringLen(ctx, input.as_ptr() as i32, input.len()) }
+    })
+}
+
+fn is_js_identifier(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' || c == '$' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+}
+
+/// Compile a script that defines the global function `function_name`, for use
+/// with [`call_pure_function`].
+///
+/// The function takes one argument, the parsed JSON input, and returns a value
+/// that can be serialized to JSON. It must be synchronous.
+///
+/// Panics if the script does not compile, or if `function_name` is not a plain
+/// JavaScript identifier.
+pub fn compile_pure_function(script: String, function_name: &str) -> Vec<u8> {
+    if !is_js_identifier(function_name) {
+        env::panic_str("Function name must be a JavaScript identifier");
+    }
+    // The last expression is the value of the script. It is always a string:
+    // "1" followed by the JSON result, or "0" followed by the error message.
+    let source = format!(
+        "{script}\n;(function () {{ try {{ \
+         const result = JSON.stringify({function_name}(JSON.parse(env.input()))); \
+         if (result === undefined) throw new Error('{function_name} returned no value'); \
+         return '1' + result; \
+         }} catch (e) {{ return '0' + String(e); }} }})()"
+    );
+    compile_js(source, None)
+}
+
+/// Call a function compiled with [`compile_pure_function`], with `input_json`
+/// as its argument, and return its result as JSON.
+///
+/// The script gets no NEAR host functions. It cannot read or write contract
+/// state, read the caller or the deposit, return a value from the contract
+/// call, or create promises. All it can reach is its input and `print`, which
+/// writes to the contract log.
+///
+/// Returns `Err` with a message if the function throws, is missing, or returns
+/// a value that has no JSON form. A script that never finishes runs out of gas.
+///
+/// `Ok` only means that the script did not fail. Check the content before acting on it, and
+/// treat `Err` and anything unexpected as a refusal. The bytecode must come from
+/// [`compile_pure_function`] on chain, since QuickJS does not check that bytecode is safe.
+pub fn call_pure_function(bytecode: &[u8], input_json: &str) -> Result<String, String> {
+    PURE_INPUT.with(|input| *input.borrow_mut() = input_json.as_bytes().to_vec());
+    let output: String;
+    unsafe {
+        create_runtime();
+        create_env();
+        add_function_to_js("input", pure_input_func, 0);
+
+        let val = js_eval_bytecode(bytecode.as_ptr(), bytecode.len());
+        PURE_INPUT.with(|input| input.borrow_mut().clear());
+        if (val >> 32) as i32 == JS_TAG_EXCEPTION {
+            return Err("Script threw an exception".to_string());
+        }
+        let output_ptr = js_get_string(val) as *const c_char;
+        if output_ptr.is_null() {
+            return Err("Script did not return a string".to_string());
+        }
+        output = CStr::from_ptr(output_ptr).to_string_lossy().into_owned();
+    }
+
+    match output.strip_prefix('1') {
+        Some(result) => Ok(result.to_string()),
+        None => Err(output
+            .strip_prefix('0')
+            .unwrap_or("Script did not return a result")
+            .to_string()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{compile_js, js_get_property, js_get_string, run_js, run_js_bytecode};
+    use super::{
+        call_pure_function, compile_js, compile_pure_function, js_get_property, js_get_string,
+        run_js, run_js_bytecode,
+    };
     use crate::viewaccesscontrol::store_signing_key_for_account;
     use near_sdk::{base64, env::sha256, NearToken};
     use ed25519_dalek::{ed25519::signature::SignerMut, SigningKey};
@@ -538,5 +634,108 @@ mod tests {
         let result = run_js_bytecode(bytecode);
 
         assert_eq!(1, result);
+    }
+
+    const POLICY_SCRIPT: &str = "
+        function policy(proposal) {
+            if (proposal.kind === 'transfer' && proposal.amount <= 100) {
+                return { approvals: ['key', 'identity'], delay_days: 0 };
+            }
+            return { approvals: ['key', 'identity'], delay_days: 7 };
+        }";
+
+    #[test]
+    fn test_pure_function_returns_json() {
+        setup_test_env();
+        let bytecode = compile_pure_function(POLICY_SCRIPT.to_string(), "policy");
+
+        assert_eq!(
+            Ok("{\"approvals\":[\"key\",\"identity\"],\"delay_days\":0}".to_string()),
+            call_pure_function(&bytecode, "{\"kind\":\"transfer\",\"amount\":50}")
+        );
+        assert_eq!(
+            Ok("{\"approvals\":[\"key\",\"identity\"],\"delay_days\":7}".to_string()),
+            call_pure_function(&bytecode, "{\"kind\":\"transfer\",\"amount\":5000}")
+        );
+    }
+
+    #[test]
+    fn test_pure_function_has_no_host_functions() {
+        setup_test_env();
+        set_signer_account_id(alice());
+        set_input("{\"from\":\"the contract call\"}".to_string().into_bytes());
+        let bytecode = compile_pure_function(
+            "function names() { return Object.keys(env); }".to_string(),
+            "names",
+        );
+        assert_eq!(
+            Ok("[\"input\"]".to_string()),
+            call_pure_function(&bytecode, "{}")
+        );
+
+        // env.input is the argument of the call, not the input of the contract call
+        let bytecode = compile_pure_function(
+            "function echo(input) { return JSON.parse(env.input()); }".to_string(),
+            "echo",
+        );
+        assert_eq!(
+            Ok("{\"from\":\"the argument\"}".to_string()),
+            call_pure_function(&bytecode, "{\"from\":\"the argument\"}")
+        );
+
+        let bytecode = compile_pure_function(
+            "function leak() { return env.signer_account_id(); }".to_string(),
+            "leak",
+        );
+        let result = call_pure_function(&bytecode, "{}");
+        assert!(result.unwrap_err().contains("TypeError"));
+    }
+
+    #[test]
+    fn test_pure_function_errors() {
+        setup_test_env();
+
+        let throws = compile_pure_function(
+            "function policy() { throw new Error('not allowed'); }".to_string(),
+            "policy",
+        );
+        assert_eq!(
+            Err("Error: not allowed".to_string()),
+            call_pure_function(&throws, "{}")
+        );
+
+        let missing = compile_pure_function("const a = 1;".to_string(), "policy");
+        assert!(call_pure_function(&missing, "{}")
+            .unwrap_err()
+            .contains("ReferenceError"));
+
+        let no_value = compile_pure_function("function policy() {}".to_string(), "policy");
+        assert_eq!(
+            Err("Error: policy returned no value".to_string()),
+            call_pure_function(&no_value, "{}")
+        );
+
+        let bad_input = compile_pure_function(POLICY_SCRIPT.to_string(), "policy");
+        assert!(call_pure_function(&bad_input, "not json")
+            .unwrap_err()
+            .contains("SyntaxError"));
+
+        let throws_at_top_level =
+            compile_pure_function("throw new Error('early');".to_string(), "policy");
+        assert_eq!(
+            Err("Script threw an exception".to_string()),
+            call_pure_function(&throws_at_top_level, "{}")
+        );
+    }
+
+    #[test]
+    fn test_pure_function_calls_do_not_share_state() {
+        setup_test_env();
+        let bytecode = compile_pure_function(
+            "let count = 0; function next() { count += 1; return count; }".to_string(),
+            "next",
+        );
+        assert_eq!(Ok("1".to_string()), call_pure_function(&bytecode, "{}"));
+        assert_eq!(Ok("1".to_string()), call_pure_function(&bytecode, "{}"));
     }
 }
