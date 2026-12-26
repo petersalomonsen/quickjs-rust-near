@@ -2,6 +2,7 @@ import { Sandbox, DEFAULT_PRIVATE_KEY, DEFAULT_PUBLIC_KEY } from "near-sandbox";
 import { connect, keyStores, KeyPair } from "near-api-js";
 import { before, after, test, describe } from "node:test";
 import { expect } from "chai";
+import { readFile } from "fs/promises";
 
 const MAINNET_RPC =
   process.env.NEAR_RPC_URL || "https://rpc.mainnet.fastnear.com";
@@ -68,90 +69,111 @@ function createGenesis() {
   };
 }
 
-describe("web4factory.near", () => {
-  let sandbox, connection, keyStore;
+const FACTORIES = {
+  "deployed on mainnet": () => fetchMainnetContract("web4factory.near"),
+  "built from this repository": () =>
+    readFile(
+      new URL(
+        "../minimumweb4/target/wasm32-unknown-unknown/release/jsinrust_web4_factory.wasm",
+        import.meta.url,
+      ),
+    ),
+};
 
-  before(async () => {
-    const [nearWasm, factoryWasm] = await Promise.all(
-      ["near", "web4factory.near"].map(fetchMainnetContract),
-    );
+for (const [name, getFactoryWasm] of Object.entries(FACTORIES))
+  describe(`web4factory.near ${name}`, () => {
+    let sandbox, connection, keyStore;
 
-    // Has to be recent enough to run the "near" contract from mainnet
-    sandbox = await Sandbox.start({
-      version: "2.15.3",
-      config: { additionalGenesis: createGenesis() },
+    before(async () => {
+      const [nearWasm, factoryWasm] = await Promise.all([
+        fetchMainnetContract("near"),
+        getFactoryWasm(),
+      ]);
+
+      // Has to be recent enough to run the "near" contract from mainnet
+      sandbox = await Sandbox.start({
+        version: "2.15.3",
+        config: { additionalGenesis: createGenesis() },
+      });
+
+      keyStore = new keyStores.InMemoryKeyStore();
+      for (const accountId of ACCOUNTS) {
+        await keyStore.setKey(
+          "sandbox",
+          accountId,
+          KeyPair.fromString(DEFAULT_PRIVATE_KEY),
+        );
+      }
+      connection = await connect({
+        networkId: "sandbox",
+        nodeUrl: sandbox.rpcUrl,
+        keyStore,
+      });
+
+      const near = await connection.account("near");
+      await near.deployContract(nearWasm);
+      await near.functionCall({
+        contractId: "near",
+        methodName: "new",
+        args: {},
+        gas: GAS,
+      });
+      const factory = await connection.account("web4factory.near");
+      await factory.deployContract(factoryWasm);
     });
 
-    keyStore = new keyStores.InMemoryKeyStore();
-    for (const accountId of ACCOUNTS) {
-      await keyStore.setKey(
-        "sandbox",
-        accountId,
-        KeyPair.fromString(DEFAULT_PRIVATE_KEY),
-      );
-    }
-    connection = await connect({
-      networkId: "sandbox",
-      nodeUrl: sandbox.rpcUrl,
-      keyStore,
-    });
+    after(() => sandbox?.tearDown());
 
-    const near = await connection.account("near");
-    await near.deployContract(nearWasm);
-    await near.functionCall({
-      contractId: "near",
-      methodName: "new",
-      args: {},
-      gas: GAS,
-    });
-    const factory = await connection.account("web4factory.near");
-    await factory.deployContract(factoryWasm);
-  });
+    test("creates an account that serves a page from posted JavaScript", async () => {
+      const user = await connection.account("user.near");
+      const factory = await connection.account("web4factory.near");
+      const newKey = KeyPair.fromRandom("ed25519");
+      const balance = async (account) => BigInt((await account.state()).amount);
+      const userBefore = await balance(user);
+      const factoryBefore = await balance(factory);
+      const { receipts_outcome } = await user.functionCall({
+        contractId: "web4factory.near",
+        methodName: "create",
+        args: {
+          new_account_id: "myweb4.near",
+          full_access_key: newKey.getPublicKey().toString(),
+        },
+        gas: GAS,
+        attachedDeposit: 9n * NEAR,
+      });
+      expect(
+        receipts_outcome
+          .map(({ outcome }) => outcome.status.Failure)
+          .filter(Boolean),
+      ).to.deep.equal([]);
 
-  after(() => sandbox?.tearDown());
+      // The user pays for the new account, not the factory
+      expect(userBefore - (await balance(user)) > 9n * NEAR).to.equal(true);
+      expect((await balance(factory)) >= factoryBefore).to.equal(true);
 
-  test("creates an account that serves a page from posted JavaScript", async () => {
-    const user = await connection.account("user.near");
-    const newKey = KeyPair.fromRandom("ed25519");
-    const { receipts_outcome } = await user.functionCall({
-      contractId: "web4factory.near",
-      methodName: "create",
-      args: {
-        new_account_id: "myweb4.near",
-        full_access_key: newKey.getPublicKey().toString(),
-      },
-      gas: GAS,
-      attachedDeposit: 9n * NEAR,
-    });
-    expect(
-      receipts_outcome
-        .map(({ outcome }) => outcome.status.Failure)
-        .filter(Boolean),
-    ).to.deep.equal([]);
-
-    // The user gets full access to the new account
-    await keyStore.setKey("sandbox", "myweb4.near", newKey);
-    const web4 = await connection.account("myweb4.near");
-    await web4.functionCall({
-      contractId: "myweb4.near",
-      methodName: "post_javascript",
-      args: {
-        javascript: `export function web4_get() {
+      // The user gets full access to the new account
+      await keyStore.setKey("sandbox", "myweb4.near", newKey);
+      const web4 = await connection.account("myweb4.near");
+      await web4.functionCall({
+        contractId: "myweb4.near",
+        methodName: "post_javascript",
+        args: {
+          javascript: `export function web4_get() {
           env.value_return(JSON.stringify({
             contentType: "text/html; charset=UTF-8",
             body: env.base64_encode("hello"),
           }));
         }`,
-      },
-      gas: GAS,
-    });
+        },
+        gas: GAS,
+      });
 
-    const { contentType, body } = await web4.viewFunction({
-      contractId: "myweb4.near",
-      methodName: "web4_get",
-      args: { request: { path: "/" } },
+      const { contentType, body } = await web4.viewFunction({
+        contractId: "myweb4.near",
+        methodName: "web4_get",
+        args: { request: { path: "/" } },
+      });
+      expect(contentType).to.equal("text/html; charset=UTF-8");
+      expect(Buffer.from(body, "base64").toString()).to.equal("hello");
     });
-    expect(contentType).to.equal("text/html; charset=UTF-8");
-    expect(Buffer.from(body, "base64").toString()).to.equal("hello");
   });
-});

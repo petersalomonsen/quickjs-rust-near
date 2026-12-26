@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: "line",
   use: {
     trace: "on-first-retry",
-    headless: false, // Show browser to enable video recording
+    headless: !!process.env.CI, // CI has no screen. The video is recorded either way
     navigationTimeout: 60000,
     actionTimeout: 30000,
     video: "on", // Always record video
