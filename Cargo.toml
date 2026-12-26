@@ -25,11 +25,10 @@ sha2 = "0.10.6"
 hex = "0.4.3"
 quickjs-rust-near-testenv = { path = "testenv" }
 
-[build-dependencies]
-bindgen = "0.60.1"
-
 [features]
 library = []
+# Link the QuickJS library in quickjslib/prebuilt instead of compiling it
+prebuilt = []
 
 [workspace]
 # remember to include a member for each contract

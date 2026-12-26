@@ -1,11 +1,18 @@
-extern crate bindgen;
-
 use std::env;
 use std::path::Path;
 use std::process::Command;
 
 fn main() {
     let dir = env::var("CARGO_MANIFEST_DIR").unwrap();
+
+    // Contracts that do not have emscripten and the QuickJS sources, see quickjslib/build-prebuilt.sh
+    if env::var_os("CARGO_FEATURE_PREBUILT").is_some() {
+        let prebuilt = Path::new(&dir).join("quickjslib/prebuilt");
+        println!("cargo:rerun-if-changed={}", prebuilt.display());
+        println!("cargo:rustc-link-search=native={}", prebuilt.display());
+        println!("cargo:rustc-link-lib=static=quickjsnear");
+        return;
+    }
 
     // Call the bash script
     let status = Command::new("bash")

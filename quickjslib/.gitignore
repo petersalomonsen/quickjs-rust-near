@@ -5,3 +5,4 @@
 quickjs-*/
 quickjs-*.tar.xz
 emsdk/
+!prebuilt/*.a
