@@ -535,7 +535,7 @@ mod tests {
         setup_test_env();
         unsafe {
             let ret_value = "test_value_return";
-            near_sdk::env::value_return(ret_value.as_ref());
+            near_sdk::env::value_return(ret_value.as_bytes());
             assert_eq!(
                 std::str::from_utf8(TESTENV.as_ref().unwrap().returned_value.as_ref()).unwrap(),
                 ret_value
