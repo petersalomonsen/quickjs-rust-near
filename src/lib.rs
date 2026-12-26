@@ -56,6 +56,24 @@ impl Scripts {
         jslib::run_js_bytecode(bytecode);
     }
 
+    /// Store a script that defines the function `function_name`, to be called
+    /// with `call_pure_function_for_account`.
+    pub fn submit_pure_function(&mut self, script: String, function_name: String) {
+        let compiled = jslib::compile_pure_function(script, &function_name);
+        let account_id = env::signer_account_id();
+        self.scripts.insert(account_id.to_string(), compiled);
+    }
+
+    /// Call the stored function of an account with `input` as JSON, and return
+    /// its result as JSON. The script has no access to NEAR host functions.
+    pub fn call_pure_function_for_account(&self, account_id: String, input: String) -> String {
+        let bytecode = self.scripts.get(&account_id).unwrap();
+        match jslib::call_pure_function(bytecode, &input) {
+            Ok(result) => result,
+            Err(error) => env::panic_str(&error),
+        }
+    }
+
     pub fn web4_get(&self, #[allow(unused_variables)] request: Web4Request) -> Web4Response {
         Web4Response::Body {
             content_type: "text/html; charset=UTF-8".to_owned(),
@@ -92,6 +110,22 @@ pub mod tests {
         contract.submit_script("(function () { return 15+4+3; })()".to_string());
         let result = contract.run_script_for_account(alice().to_string());
         assert_eq!("22".to_string(), result);
+    }
+
+    #[test]
+    fn test_submit_and_call_pure_function() {
+        setup_test_env();
+        set_signer_account_id(alice());
+        let mut contract = Scripts::default();
+
+        contract.submit_pure_function(
+            "function policy(proposal) { return { delay_days: proposal.amount > 100 ? 7 : 0 }; }"
+                .to_string(),
+            "policy".to_string(),
+        );
+        let result = contract
+            .call_pure_function_for_account(alice().to_string(), "{\"amount\":500}".to_string());
+        assert_eq!("{\"delay_days\":7}".to_string(), result);
     }
 
     #[test]

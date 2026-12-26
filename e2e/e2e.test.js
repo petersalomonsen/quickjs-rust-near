@@ -81,6 +81,65 @@ describe('run simple js', { only: true }, () => {
         expect(Buffer.from(runResult.status.SuccessValue, 'base64').toString()).to.equal('"4321"');
     }, 40000);
 
+    test('should call a pure function that decides a policy', async () => {
+        await contract.call(
+            contract.accountId, 'submit_pure_function',
+            {
+                function_name: 'policy',
+                script: `
+function policy(proposal) {
+    if (proposal.kind === 'change_policy') {
+        return { approvals: ['key', 'identity'], delay_days: 30 };
+    }
+    if (proposal.kind === 'transfer' && proposal.amount_near <= 100) {
+        return { approvals: ['key', 'identity'], delay_days: 0 };
+    }
+    if (proposal.signed_by.length === 1) {
+        return { approvals: proposal.signed_by, delay_days: 180, veto_by: ['key', 'identity'] };
+    }
+    return { approvals: ['key', 'identity'], delay_days: 7 };
+}`
+            }
+        );
+
+        const callPolicy = async (proposal) => {
+            const result = await contract.callRaw(
+                contract.accountId,
+                'call_pure_function_for_account',
+                { account_id: contract.accountId, input: JSON.stringify(proposal) },
+                { gas: "300000000000000" }
+            );
+            const gasBurnt = result.receipts_outcomes[0].outcome.gas_burnt;
+            console.log(`policy evaluation burnt ${(gasBurnt / 1e12).toFixed(2)} Tgas`);
+            return JSON.parse(JSON.parse(Buffer.from(result.status.SuccessValue, 'base64').toString()));
+        };
+
+        expect(await callPolicy({ kind: 'transfer', amount_near: 50, signed_by: ['key', 'identity'] }))
+            .to.deep.equal({ approvals: ['key', 'identity'], delay_days: 0 });
+        expect(await callPolicy({ kind: 'transfer', amount_near: 5000, signed_by: ['key'] }))
+            .to.deep.equal({ approvals: ['key'], delay_days: 180, veto_by: ['key', 'identity'] });
+        expect(await callPolicy({ kind: 'change_policy', signed_by: ['key', 'identity'] }))
+            .to.deep.equal({ approvals: ['key', 'identity'], delay_days: 30 });
+    }, 40000);
+
+    test('should not give a pure function access to the contract', async () => {
+        await contract.call(
+            contract.accountId, 'submit_pure_function',
+            {
+                function_name: 'policy',
+                script: `function policy() { env.value_return('taken over'); return {}; }`
+            }
+        );
+        const result = await contract.callRaw(
+            contract.accountId,
+            'call_pure_function_for_account',
+            { account_id: contract.accountId, input: '{}' },
+            { gas: "300000000000000" }
+        );
+        expect(result.failed).to.equal(true);
+        expect(JSON.stringify(result.Failure)).to.contain('TypeError');
+    }, 40000);
+
     test('should verify signed message in javascript', async () => {
         const keyPair = contractAccountKeyPair;
         const messageToBeSigned = 'the expected message to be signed';
