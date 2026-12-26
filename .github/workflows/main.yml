@@ -435,3 +435,34 @@ jobs:
           yarn test-web
 
   
+
+  # Contracts elsewhere link the library in quickjslib/prebuilt, which can not be reviewed by
+  # reading it, so check that it is what the sources give. If not, the right one is uploaded.
+  prebuilt-library:
+    name: Prebuilt QuickJS library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build a contract with it, without emscripten
+        run: |
+          rustup target add wasm32-unknown-unknown
+          ! command -v emcc
+          cargo build --locked --target=wasm32-unknown-unknown --release --features prebuilt
+
+      - name: Install emsdk
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.7
+
+      - name: Build the library
+        run: ./quickjslib/build-prebuilt.sh
+
+      - name: Upload the library
+        uses: actions/upload-artifact@v4
+        with:
+          name: prebuilt-quickjs
+          path: quickjslib/prebuilt
+
+      - name: Check that it is the same as in the repository
+        run: git diff --stat --exit-code -- quickjslib/prebuilt

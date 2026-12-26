@@ -60,6 +60,16 @@ This is meant for rules that should be changeable without redeploying the contra
 
 The contract has to check the result before acting on it, and treat an `Err`, or a result it does not recognize, as a refusal. It should also compile the script itself rather than accept bytecode, since QuickJS does not check that bytecode is safe to run.
 
+# Using the crate from other projects
+
+With the `prebuilt` feature, contracts in other repositories can depend on this crate without having emscripten or the QuickJS sources. They link the QuickJS library in [quickjslib/prebuilt](./quickjslib/prebuilt/), and get the version from the commit they depend on:
+
+```toml
+quickjs-rust-near = { git = "https://github.com/petersalomonsen/quickjs-rust-near", rev = "<commit>", features = ["library", "prebuilt"] }
+```
+
+The library is built by [build-prebuilt.sh](./quickjslib/build-prebuilt.sh), and CI checks that building it from the sources gives the same bytes.
+
 # quickjs-wasm: standalone JavaScript sandbox on npm
 
 The QuickJS WebAssembly wrapper in [quickjslib](./quickjslib/) is also published on its own as [`quickjs-wasm`](https://www.npmjs.com/package/quickjs-wasm), for running untrusted JavaScript in an isolated sandbox in the browser or in Node - without any NEAR smart contract involved. The guest has no access to the host page or process: no `fetch`, no DOM, no filesystem, only the host functions you explicitly expose.
