@@ -13,6 +13,6 @@ near-sdk = "5.33.0"
 
 [build-dependencies]
 base64 = "0.22.1"
-wabt = "0.10.0"
+wat = "1"
 
 [workspace]

@@ -1,13 +1,12 @@
 use base64::{engine::general_purpose, Engine as _};
 use std::{fs, io::Write, path::Path};
-use wabt::wat2wasm;
 
 fn main() {
     let min_self_upgrade_contract_wat_path = "../min_self_upgrade_contract.wat";
 
     let min_self_upgrade_contract_wat = fs::read(min_self_upgrade_contract_wat_path)
         .expect(format!("Failed to read {}", min_self_upgrade_contract_wat_path).as_str());
-    let min_self_upgrade_contract_wasm = wat2wasm(min_self_upgrade_contract_wat).unwrap();
+    let min_self_upgrade_contract_wasm = wat::parse_bytes(&min_self_upgrade_contract_wat).unwrap();
 
     let min_self_upgrade_contract_wasm_base64 =
         general_purpose::STANDARD.encode(&min_self_upgrade_contract_wasm);
