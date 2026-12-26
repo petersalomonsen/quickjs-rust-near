@@ -120,6 +120,10 @@ function policy(proposal) {
             .to.deep.equal({ approvals: ['key'], delay_days: 180, veto_by: ['key', 'identity'] });
         expect(await callPolicy({ kind: 'change_policy', signed_by: ['key', 'identity'] }))
             .to.deep.equal({ approvals: ['key', 'identity'], delay_days: 30 });
+
+        // The script that was submitted earlier is still there
+        const script = await contract.callRaw(contract.accountId, 'run_script_for_account', { account_id: contract.accountId });
+        expect(Buffer.from(script.status.SuccessValue, 'base64').toString()).to.equal('"4321"');
     }, 40000);
 
     test('should not give a pure function access to the contract', async () => {

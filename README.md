@@ -58,6 +58,8 @@ The script gets none of the NEAR host functions that `run_js` provides. It canno
 
 This is meant for rules that should be changeable without redeploying the contract, such as a signing policy, while the Rust code keeps control of what the result is allowed to do. The function must be synchronous.
 
+The contract has to check the result before acting on it, and treat an `Err`, or a result it does not recognize, as a refusal. It should also compile the script itself rather than accept bytecode, since QuickJS does not check that bytecode is safe to run.
+
 # quickjs-wasm: standalone JavaScript sandbox on npm
 
 The QuickJS WebAssembly wrapper in [quickjslib](./quickjslib/) is also published on its own as [`quickjs-wasm`](https://www.npmjs.com/package/quickjs-wasm), for running untrusted JavaScript in an isolated sandbox in the browser or in Node - without any NEAR smart contract involved. The guest has no access to the host page or process: no `fetch`, no DOM, no filesystem, only the host functions you explicitly expose.

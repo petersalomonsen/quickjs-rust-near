@@ -13,6 +13,14 @@ pub mod web4;
 pub mod viewaccesscontrol;
     
 mod wasimock;
+
+/// Pure functions have a storage key per account, and are not in the contract state. Adding a
+/// field there would make the state of already deployed contracts unreadable.
+#[cfg(not(feature = "library"))]
+fn pure_function_storage_key(account_id: &str) -> Vec<u8> {
+    [b"PURE_FUNCTION:", account_id.as_bytes()].concat()
+}
+
 #[cfg(not(feature = "library"))]
 #[near(contract_state)]
 #[derive(Default)]
@@ -54,18 +62,21 @@ impl Scripts {
     }
 
     /// Store a script that defines the function `function_name`, to be called
-    /// with `call_pure_function_for_account`.
+    /// with `call_pure_function_for_account`. It is stored for the account that calls this
+    /// method, next to the script from `submit_script`.
     pub fn submit_pure_function(&mut self, script: String, function_name: String) {
         let compiled = jslib::compile_pure_function(script, &function_name);
-        let account_id = env::signer_account_id();
-        self.scripts.insert(account_id.to_string(), compiled);
+        // Not the signer, since any contract that the signer calls could then replace the function
+        let account_id = env::predecessor_account_id();
+        env::storage_write(&pure_function_storage_key(account_id.as_str()), &compiled);
     }
 
     /// Call the stored function of an account with `input` as JSON, and return
     /// its result as JSON. The script has no access to NEAR host functions.
     pub fn call_pure_function_for_account(&self, account_id: String, input: String) -> String {
-        let bytecode = self.scripts.get(&account_id).unwrap();
-        match jslib::call_pure_function(bytecode, &input) {
+        let bytecode = env::storage_read(&pure_function_storage_key(&account_id))
+            .unwrap_or_else(|| env::panic_str("The account has no pure function"));
+        match jslib::call_pure_function(&bytecode, &input) {
             Ok(result) => result,
             Err(error) => env::panic_str(&error),
         }
@@ -85,7 +96,7 @@ pub mod tests {
     use super::*;
 
     use near_sdk::base64;
-    use quickjs_rust_near_testenv::testenv::{alice, set_signer_account_id, setup_test_env, assert_latest_return_value_string_eq};
+    use quickjs_rust_near_testenv::testenv::{alice, set_predecessor_account_id, set_signer_account_id, setup_test_env, assert_latest_return_value_string_eq};
     use quickjs_rust_near_testenv::musicscript::MUSIC_SCRIPT;
     use jslib::compile_js;
 
@@ -113,6 +124,7 @@ pub mod tests {
     fn test_submit_and_call_pure_function() {
         setup_test_env();
         set_signer_account_id(alice());
+        set_predecessor_account_id(alice());
         let mut contract = Scripts::default();
 
         contract.submit_pure_function(
@@ -120,9 +132,14 @@ pub mod tests {
                 .to_string(),
             "policy".to_string(),
         );
+        // Does not replace the function
+        contract.submit_script("(function () { return 11; })();".to_string());
+
         let result = contract
             .call_pure_function_for_account(alice().to_string(), "{\"amount\":500}".to_string());
         assert_eq!("{\"delay_days\":7}".to_string(), result);
+        let result = contract.run_script_for_account(alice().to_string());
+        assert_eq!("11".to_string(), result);
     }
 
     #[test]

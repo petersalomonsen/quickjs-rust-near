@@ -433,6 +433,10 @@ pub fn compile_pure_function(script: String, function_name: &str) -> Vec<u8> {
 ///
 /// Returns `Err` with a message if the function throws, is missing, or returns
 /// a value that has no JSON form. A script that never finishes runs out of gas.
+///
+/// `Ok` only means that the script did not fail. Check the content before acting on it, and
+/// treat `Err` and anything unexpected as a refusal. The bytecode must come from
+/// [`compile_pure_function`] on chain, since QuickJS does not check that bytecode is safe.
 pub fn call_pure_function(bytecode: &[u8], input_json: &str) -> Result<String, String> {
     PURE_INPUT.with(|input| *input.borrow_mut() = input_json.as_bytes().to_vec());
     let output: String;
@@ -442,6 +446,7 @@ pub fn call_pure_function(bytecode: &[u8], input_json: &str) -> Result<String, S
         add_function_to_js("input", pure_input_func, 0);
 
         let val = js_eval_bytecode(bytecode.as_ptr(), bytecode.len());
+        PURE_INPUT.with(|input| input.borrow_mut().clear());
         if (val >> 32) as i32 == JS_TAG_EXCEPTION {
             return Err("Script threw an exception".to_string());
         }
@@ -451,7 +456,6 @@ pub fn call_pure_function(bytecode: &[u8], input_json: &str) -> Result<String, S
         }
         output = CStr::from_ptr(output_ptr).to_string_lossy().into_owned();
     }
-    PURE_INPUT.with(|input| input.borrow_mut().clear());
 
     match output.strip_prefix('1') {
         Some(result) => Ok(result.to_string()),
