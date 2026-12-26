@@ -436,33 +436,41 @@ jobs:
 
   
 
-  # Contracts elsewhere link the library in quickjslib/prebuilt, which can not be reviewed by
-  # reading it, so check that it is what the sources give. If not, the right one is uploaded.
-  prebuilt-library:
-    name: Prebuilt QuickJS library
+  # Build the contract like someone who verifies the one on chain: from source, in the docker
+  # image that Cargo.toml gives. Twice, on separate machines, to see that the result is the same.
+  verifiable-build:
+    name: Verifiable build ${{ matrix.copy }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        copy: [1, 2]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit itself, since the build stores it in the contract
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Build a contract with it, without emscripten
+      - name: Install cargo-near
+        run: curl --proto '=https' --tlsv1.2 -LsSf https://github.com/near/cargo-near/releases/download/cargo-near-v0.24.1/cargo-near-installer.sh | sh
+
+      - name: Build
         run: |
-          rustup target add wasm32-unknown-unknown
-          ! command -v emcc
-          cargo build --locked --target=wasm32-unknown-unknown --release --features prebuilt
+          cargo near build reproducible-wasm --out-dir verifiable
+          sha256sum verifiable/*.wasm
 
-      - name: Install emsdk
-        uses: mymindstorm/setup-emsdk@v14
+      - uses: actions/upload-artifact@v4
         with:
-          version: 5.0.7
+          name: verifiable-build-${{ matrix.copy }}
+          path: verifiable
 
-      - name: Build the library
-        run: ./quickjslib/build-prebuilt.sh
+  compare-verifiable-builds:
+    name: Compare the verifiable builds
+    runs-on: ubuntu-latest
+    needs: verifiable-build
+    steps:
+      - uses: actions/download-artifact@v4
 
-      - name: Upload the library
-        uses: actions/upload-artifact@v4
-        with:
-          name: prebuilt-quickjs
-          path: quickjslib/prebuilt
-
-      - name: Check that it is the same as in the repository
-        run: git diff --stat --exit-code -- quickjslib/prebuilt
+      - name: Check that they are the same
+        run: |
+          sha256sum verifiable-build-*/*.wasm
+          cmp verifiable-build-1/*.wasm verifiable-build-2/*.wasm

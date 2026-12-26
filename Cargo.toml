@@ -2,6 +2,7 @@
 name = "quickjs-rust-near"
 version = "0.1.0"
 edition = "2021"
+repository = "https://github.com/petersalomonsen/quickjs-rust-near"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -27,8 +28,25 @@ quickjs-rust-near-testenv = { path = "testenv" }
 
 [features]
 library = []
-# Link the QuickJS library in quickjslib/prebuilt instead of compiling it
-prebuilt = []
+# Download emscripten and QuickJS, with fixed versions and checksums, instead of using what is
+# installed. For verifiable builds, and for contracts in other repositories.
+pinned-emscripten = []
+
+# Anyone can rebuild the contract from source with this, and compare it with the one on chain
+[package.metadata.near.reproducible_build]
+image = "sourcescan/cargo-near:0.24.1-rust-1.101.0"
+image_digest = "sha256:062eb093e321024f59bc4c7c586438563921fa610cefcbfc0669c043c45b4882"
+passed_env = []
+container_build_command = [
+    "cargo",
+    "near",
+    "build",
+    "non-reproducible-wasm",
+    "--locked",
+    "--no-abi",
+    "--features",
+    "pinned-emscripten",
+]
 
 [workspace]
 # remember to include a member for each contract

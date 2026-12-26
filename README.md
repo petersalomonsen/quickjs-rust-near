@@ -60,15 +60,21 @@ This is meant for rules that should be changeable without redeploying the contra
 
 The contract has to check the result before acting on it, and treat an `Err`, or a result it does not recognize, as a refusal. It should also compile the script itself rather than accept bytecode, since QuickJS does not check that bytecode is safe to run.
 
-# Using the crate from other projects
+# Verifiable builds, and using the crate from other projects
 
-With the `prebuilt` feature, contracts in other repositories can depend on this crate without having emscripten or the QuickJS sources. They link the QuickJS library in [quickjslib/prebuilt](./quickjslib/prebuilt/), and get the version from the commit they depend on:
+With the `pinned-emscripten` feature, the build downloads the emscripten and QuickJS versions given in [build-pinned.sh](./quickjslib/build-pinned.sh), checks their checksums, and compiles QuickJS from source. It does not use an installed emscripten, and works in the docker images for verifiable builds of NEAR contracts. This way anyone can rebuild a contract from source and compare it with the one on chain:
 
-```toml
-quickjs-rust-near = { git = "https://github.com/petersalomonsen/quickjs-rust-near", rev = "<commit>", features = ["library", "prebuilt"] }
+```bash
+cargo near build reproducible-wasm
 ```
 
-The library is built by [build-prebuilt.sh](./quickjslib/build-prebuilt.sh), and CI checks that building it from the sources gives the same bytes.
+Contracts in other repositories can depend on the crate in the same way:
+
+```toml
+quickjs-rust-near = { git = "https://github.com/petersalomonsen/quickjs-rust-near", rev = "<commit>", features = ["library", "pinned-emscripten"] }
+```
+
+The emscripten download is about 300 MB. A build on a Mac can differ slightly from the one in docker, so use the one in docker for contracts that others should verify.
 
 # quickjs-wasm: standalone JavaScript sandbox on npm
 
