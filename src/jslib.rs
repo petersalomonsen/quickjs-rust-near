@@ -437,8 +437,8 @@ mod tests {
         );
         let result = run_js_bytecode(bytecode);
         unsafe {
-            assert_eq!(42, js_get_property(result, "thenumberis".as_ptr() as i32));
-            let stringjsval = js_get_property(result, "hello".as_ptr() as i32);
+            assert_eq!(42, js_get_property(result, c"thenumberis".as_ptr() as i32));
+            let stringjsval = js_get_property(result, c"hello".as_ptr() as i32);
             let str = CStr::from_ptr(js_get_string(stringjsval) as *const i8)
                 .to_str()
                 .unwrap();
@@ -455,7 +455,7 @@ mod tests {
         );
         let result = run_js_bytecode(bytecode);
         unsafe {
-            let stringjsval = js_get_property(result, "val".as_ptr() as i32);
+            let stringjsval = js_get_property(result, c"val".as_ptr() as i32);
             let str = CStr::from_ptr(js_get_string(stringjsval) as *const i8)
                 .to_str()
                 .unwrap();
@@ -472,7 +472,7 @@ mod tests {
         );
         let result = run_js_bytecode(bytecode);
         unsafe {
-            let stringjsval = js_get_property(result, "val".as_ptr() as i32);
+            let stringjsval = js_get_property(result, c"val".as_ptr() as i32);
             let str = CStr::from_ptr(js_get_string(stringjsval) as *const i8)
                 .to_str()
                 .unwrap();

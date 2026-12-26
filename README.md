@@ -27,6 +27,8 @@ The github actions also shows how to build and run all the examples.
 
 QuickJS is built with [Emscripten](https://emscripten.org/) to a static library. Another C library, which can be found in the [quickjslib](./quickjslib/) folder, is providing a simplified interface to QuickJS, which is then linked to the Rust code along with other relevant static libraries from the Emscripten distribution ( such as the C standard library, allocator, WASI etc. ).
 
+`near-sdk` only uses the host functions of the blockchain when `--cfg near` is set. [`cargo near build`](https://github.com/near/cargo-near) sets it, and in this repository it is set in [.cargo/config.toml](./.cargo/config.toml), since the build scripts call `cargo build` directly. If you use this library from another project and build with plain `cargo`, set it there too. Do not set the `RUSTFLAGS` environment variable, since it replaces what is in `.cargo/config.toml`.
+
 See the entire build process in [build.rs](./build.rs).
 
 In the Rust part, there are contract implementations exposing functions for submitting JavaScript code. Both in the internal bytecode format of QuickJS, and pure JS source code.

@@ -91,7 +91,7 @@ await contract.nft_mint({
   token_id: "nft-001",
   token_owner_id: "alice.near"
 }, {
-  attachedDeposit: "10000000000000000000000" // 0.01 NEAR
+  attachedDeposit: "20000000000000000000000" // 0.02 NEAR, what the mint does not need is refunded
 });
 ```
 

@@ -62,7 +62,7 @@ test.describe("Encrypted NFT Marketplace", () => {
   test.beforeAll(async ({ browser }) => {
     console.log("🚀 Starting sandbox...");
     sandbox = await Sandbox.start({
-      version: "2.8.0",
+      version: "2.15.3",
       timeout: 60000,
       config: {
         additionalGenesis: {
@@ -160,7 +160,9 @@ test.describe("Encrypted NFT Marketplace", () => {
       const result = await viewAccessKey(rpcClient, {
         accountId,
         publicKey,
-        finality: "final",
+        // The final block may not include the previous transaction yet, which would
+        // give a nonce that is already used
+        finality: "optimistic",
       });
       return result.nonce;
     }

@@ -31,7 +31,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Install dependencies
         if: steps.cache-dependencies.outputs.cache-hit != 'true'
@@ -57,7 +57,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths and Rust
         run: |
@@ -99,7 +99,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths and Rust
         run: |
@@ -141,7 +141,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths and Rust
         run: |
@@ -183,7 +183,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths and Rust
         run: |
@@ -222,7 +222,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Check formatting
         run: |
@@ -256,7 +256,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths and Rust
         run: |
@@ -296,7 +296,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths and Rust
         run: |
@@ -334,7 +334,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths
         run: |
@@ -371,7 +371,7 @@ jobs:
             wabt-1.0.35
             binaryen-version_131
             quickjs-2026-06-04
-          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh') }}
+          key: ${{ runner.os }}-dependencies-${{ hashFiles('**/yarn.lock', '.devcontainer/install-dependencies.sh', 'patches/**') }}
 
       - name: Set up paths and Rust
         run: |

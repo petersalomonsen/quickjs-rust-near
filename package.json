@@ -3,7 +3,8 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "postinstall": "patch-package",
+    "postinstall": "patch-package && yarn install-sandbox",
+    "install-sandbox": "cd node_modules/near-workspaces/node_modules/near-sandbox && node dist/uninstall.js && node dist/install.js",
     "fmt:check": "prettier --check factory/e2e examples/fungibletoken examples/nft",
     "fmt": "prettier --write factory/e2e examples/fungibletoken examples/nft quickjslib",
     "serve": "http-server -p 8085 web4",

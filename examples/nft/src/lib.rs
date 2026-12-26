@@ -6,10 +6,10 @@ use near_contract_standards::non_fungible_token::metadata::{
 };
 use near_contract_standards::non_fungible_token::{NonFungibleToken, Token, TokenId};
 
-use near_sdk::borsh::{BorshDeserialize, BorshSerialize};
+use near_sdk::borsh::BorshSerialize;
 use near_sdk::json_types::U128;
 use near_sdk::{near,
-    assert_one_yocto, base64, env, near_bindgen, serde_json, AccountId, BorshStorageKey,
+    assert_one_yocto, base64, env, serde_json, AccountId, BorshStorageKey,
     NearToken, PanicOnDefault, Promise, PromiseOrValue,
 };
 use payouts::{Payout, Payouts};
@@ -33,16 +33,15 @@ enum StorageKey {
     Approval,
 }
 
-#[near_bindgen]
-#[derive(BorshDeserialize, BorshSerialize, PanicOnDefault)]
-#[borsh(crate="near_sdk::borsh")]
+#[near(contract_state)]
+#[derive(PanicOnDefault)]
 pub struct Contract {
     tokens: NonFungibleToken,
 }
 
 static mut CONTRACT_REF: *const Contract = 0 as *const Contract;
 
-#[near_bindgen]
+#[near]
 impl Contract {
     unsafe fn add_js_functions(&self) {
         CONTRACT_REF = self as *const Contract;
@@ -421,7 +420,7 @@ impl Contract {
     }
 }
 
-#[near_bindgen]
+#[near]
 impl Payouts for Contract {
     /// Given a `token_id` and NEAR-denominated balance, return the `Payout`.
     /// struct for the given token. Panic if the length of the payout exceeds
@@ -469,7 +468,7 @@ near_contract_standards::impl_non_fungible_token_core!(Contract, tokens);
 near_contract_standards::impl_non_fungible_token_approval!(Contract, tokens);
 near_contract_standards::impl_non_fungible_token_enumeration!(Contract, tokens);
 
-#[near_bindgen]
+#[near]
 impl NonFungibleTokenMetadataProvider for Contract {
     fn nft_metadata(&self) -> NFTContractMetadata {
         let jsmod = self.load_js_bytecode();
@@ -552,7 +551,7 @@ mod tests {
         setup_test_env();
         set_current_account_id(bob());
         set_predecessor_account_id(bob());
-        set_attached_deposit(NearToken::from_yoctonear(1640000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
 
         let mut contract = Contract::new();
         contract.post_javascript(
@@ -575,7 +574,7 @@ mod tests {
         contract.call_js_func("get_supply_for_bob".to_string());
         assert_latest_return_value_string_eq("bob supply: 0".to_string());
 
-        set_attached_deposit(NearToken::from_yoctonear(1900000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
         contract.nft_mint("abc".to_string(), bob());
         assert_eq!(contract.nft_supply_for_owner(bob()).0, 1 as u128);
 
@@ -612,7 +611,7 @@ mod tests {
         );
 
         set_signer_account_id(alice());
-        set_attached_deposit(NearToken::from_yoctonear(10440000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
 
         contract.nft_mint("2222".to_string(), alice());
 
@@ -720,7 +719,7 @@ mod tests {
         setup_test_env();
         set_current_account_id(carol());
         set_predecessor_account_id(carol());
-        set_attached_deposit(NearToken::from_yoctonear(1900000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
 
         let mut contract = Contract::new();
         contract.post_javascript(
@@ -779,7 +778,7 @@ mod tests {
             .to_string(),
         );
 
-        set_attached_deposit(NearToken::from_yoctonear(1960000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
 
         let token_id = "554433".to_string();
         contract.nft_mint(token_id.to_owned(), bob());
@@ -827,7 +826,7 @@ mod tests {
             .to_string(),
         );
 
-        set_attached_deposit(NearToken::from_yoctonear(2000000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
 
         let token_id = "5544332".to_string();
         contract.nft_mint(token_id.to_owned(), alice());
@@ -914,7 +913,7 @@ mod tests {
         "
             .to_string(),
         );
-        set_attached_deposit(NearToken::from_yoctonear(1860000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
         contract.nft_mint("1".to_string(), bob());
         contract.call_js_func("get_nft_token".to_string());
 
@@ -945,7 +944,7 @@ mod tests {
             .to_string(),
         );
 
-        set_attached_deposit(NearToken::from_yoctonear(2080000000000000000000));
+        set_attached_deposit(NearToken::from_millinear(20));
 
         let token_id = "burn_me_now".to_string();
         contract.nft_mint(token_id.to_owned(), burn_account.to_owned());

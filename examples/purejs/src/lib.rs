@@ -1,13 +1,11 @@
-use near_sdk::borsh::{BorshDeserialize, BorshSerialize};
-use near_sdk::near_bindgen;
+use near_sdk::near;
 use quickjs_rust_near::jslib::{js_call_function, load_js_bytecode};
 
-#[near_bindgen]
-#[derive(BorshDeserialize, BorshSerialize, Default)]
-#[borsh(crate = "near_sdk::borsh")]
+#[near(contract_state)]
+#[derive(Default)]
 pub struct Contract {}
 
-#[near_bindgen]
+#[near]
 impl Contract {
     pub fn some_js_function(&self) {
         unsafe {

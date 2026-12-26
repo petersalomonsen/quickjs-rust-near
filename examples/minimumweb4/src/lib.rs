@@ -1,5 +1,4 @@
-use near_sdk::borsh::{self, BorshDeserialize, BorshSerialize};
-use near_sdk::{base64, env, near_bindgen};
+use near_sdk::{base64, env, near};
 use quickjs_rust_near::jslib::{
     add_function_to_js, arg_to_str, compile_js, js_call_function, load_js_bytecode, to_js_string,
 };
@@ -8,14 +7,13 @@ use std::ffi::CString;
 const JS_BYTECODE_STORAGE_KEY: &[u8] = b"JS";
 const JS_CONTENT_RESOURCE_PREFIX: &str = "JSC_";
 
-#[near_bindgen]
-#[derive(BorshDeserialize, BorshSerialize, Default)]
-#[borsh(crate="near_sdk::borsh")]
+#[near(contract_state)]
+#[derive(Default)]
 pub struct Contract {}
 
 static mut CONTRACT_REF: *const Contract = 0 as *const Contract;
 
-#[near_bindgen]
+#[near]
 impl Contract {
     unsafe fn add_js_functions(&self) {
         CONTRACT_REF = self as *const Contract;
